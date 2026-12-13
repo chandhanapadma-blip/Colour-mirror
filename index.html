@@ -43,7 +43,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .mirror video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .mirror svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mirror .msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:28px;color:#f4edef;font-size:15px}
-.mirror.off .msg{display:grid}.mirror.off svg{opacity:.25}
+.mirror.off .msg{display:grid}.mirror.off svg{opacity:.25}.mirror.off .ovl{display:none}
+.ovl{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ovl span{background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.ovl span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#ffc56b}
+.ovl span.y::before{background:#5fe08f}
+.cd{position:absolute;inset:0;display:none;place-items:center;font:600 120px Fraunces,Georgia,serif;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.6);pointer-events:none}.cd.on{display:grid}
+.cd small{display:block;font:700 18px Figtree,sans-serif;text-align:center}
 .checks{display:grid;gap:4px;margin:10px 0 4px;font-size:15px}
 .checks span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--line)}
 .checks .y::before{background:var(--ok)}.checks .n::before{background:var(--warn)}
@@ -128,7 +134,7 @@ input[type=text]{font:16px Figtree,sans-serif;padding:12px 16px;border-radius:99
 
 <section class="scr" id="s-scan">
   <h2>Scan your skin</h2>
-  <p class="lead">Face a window. Fit your face in the oval and hold white paper flat in the box under your chin.</p>
+  <p class="lead">Face a window. Fit your face in the oval and hold white paper flat in the box under your chin. When all three checks turn green, it counts down from 3 and scans by itself.</p>
   <div class="mirror off" id="mir">
     <video id="vid" playsinline muted autoplay></video>
     <svg viewBox="0 0 300 400" aria-hidden="true">
@@ -138,6 +144,7 @@ input[type=text]{font:16px Figtree,sans-serif;padding:12px 16px;border-radius:99
       <rect x="70" y="318" width="160" height="58" rx="10" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="3"/>
       <text x="150" y="352" text-anchor="middle" fill="#fff" font-size="15" font-family="Figtree,sans-serif" font-weight="700">White paper here</text>
     </svg>
+    <div class="ovl" id="ovl"></div><div class="cd" id="cd"></div>
     <div class="msg" id="mirMsg">Tap "Turn on camera" below.</div>
   </div>
   <div class="checks" id="checks"><span id="ck-light">Enough light</span><span id="ck-paper">White paper in the box</span><span id="ck-even">Light even on both cheeks</span></div>
@@ -315,9 +322,9 @@ $('hero').innerHTML=SKIN.filter((_,i)=>i%2===0).map(s=>`<i style="background:${s
 let stream=null,live=null;const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 const REG={L:[108,196,24,24],R:[192,196,24,24],F:[150,97,28,14],P:[150,347,100,40]};/* centre x, y, width, height in the 300x400 view */
 async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});
- $('vid').srcObject=stream;$('mir').classList.remove('off');$('camBtn').textContent='Scan now';$('camBtn').onclick=scan;live=setInterval(check,400)}
+ $('vid').srcObject=stream;$('mir').classList.remove('off');armAuto();live=setInterval(check,400)}
  catch(e){$('mirMsg').textContent='The camera could not start here. Allow camera access in your browser, or pick your shade instead.';$('mir').classList.add('off')}}
-function stopCam(){clearInterval(live);live=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('camBtn').textContent='Turn on camera';$('camBtn').onclick=camOn}
+function stopCam(){clearInterval(live);live=null;cancelCd();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('camBtn').textContent='Turn on camera';$('camBtn').onclick=camOn}
 function showScan(){$('mir').classList.add('off');$('mirMsg').textContent='Tap "Turn on camera" below.';$('camBtn').onclick=camOn;
  const r=!!(st.skin&&st.src==='cam');$('scanres').classList.toggle('on',r);$('scanNext').hidden=!r;if(r)showScanRes()}
 function grab(){const v=$('vid'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
@@ -335,13 +342,22 @@ function judge(g){const P=g.P,sk=(g.L.Y+g.R.Y)/2,mx=Math.max(...P.m,1e-6),sat=(m
  const a=lin2lab(g.L.m.map((v,i)=>v*gain[i])),b=lin2lab(g.R.m.map((v,i)=>v*gain[i]));
  return{paper,light,even:Math.abs(a[0]-b[0])<7,gain}}
 function mark(id,ok,txt){const e=$(id);e.className=ok?'y':'n';e.textContent=txt}
-function check(){const g=grab();if(!g)return;const j=judge(g);
+let auto=true,busy=false,streak=0,allOk=false,cdT=null;
+function armAuto(){auto=true;streak=0;const b=$('camBtn');b.textContent='Scan now (without waiting)';b.onclick=()=>{cancelCd();scan()}}
+function cancelCd(){clearInterval(cdT);cdT=null;$('cd').classList.remove('on')}
+function countdown(){let n=3;const c=$('cd');c.classList.add('on');c.innerHTML=`${n}<small>Hold still</small>`;
+ cdT=setInterval(()=>{if(!allOk){cancelCd();streak=0;return}n--;if(n>0)c.innerHTML=`${n}<small>Hold still</small>`;else{cancelCd();scan()}},700)}
+function check(){if(busy)return;const g=grab();if(!g)return;const j=judge(g);
+ allOk=j.light&&j.paper&&j.even;
+ $('ovl').innerHTML=[['Light',j.light],['Paper',j.paper],['Even',j.even]].map(([t,o])=>`<span class="${o?'y':''}">${t}</span>`).join('');
+ if(auto&&!cdT){streak=allOk?streak+1:0;if(streak>=2)countdown()}
  mark('ck-light',j.light,j.light?'Enough light':'Too dark, or the paper is glaring: face a window, out of direct sun');
  mark('ck-paper',j.paper,j.paper?'White paper found':'Hold white paper flat in the box');
  mark('ck-even',j.even,j.even?'Light even on both cheeks':'One cheek is in shadow: turn to face the light')}
-async function scan(){const b=$('camBtn');b.disabled=true;b.textContent='Hold still…';const fr=[];
+async function scan(){busy=true;auto=false;const b=$('camBtn');b.disabled=true;b.textContent='Scanning, hold still…';$('cd').classList.add('on');$('cd').innerHTML='<small>Scanning…</small>';const fr=[];
  for(let i=0;i<10;i++){const g=grab();if(g)fr.push(g);await new Promise(r=>setTimeout(r,110))}
- b.disabled=false;b.textContent='Scan again';if(!fr.length)return;
+ b.disabled=false;busy=false;$('cd').classList.remove('on');b.textContent='Scan again';b.onclick=armAuto;if(!fr.length)return;
+ try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
  const avg=k=>[0,1,2].map(j=>fr.reduce((s,f)=>s+f[k].m[j],0)/fr.length);
  const g={};for(const k of ['L','R','F','P']){const m=avg(k);g[k]={m,Y:.2126*m[0]+.7152*m[1]+.0722*m[2],clip:fr[0][k].clip}}
  const j=judge(g),lin=[0,1,2].map(i=>(g.L.m[i]*.4+g.R.m[i]*.4+g.F.m[i]*.2)*j.gain[i]);
