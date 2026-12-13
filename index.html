@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Colour mirror</title>
-<meta name="claude:search" content="A phone-first personal colour analysis tool built on colour science. The selfie camera scans your skin against a sheet of white paper to measure depth and undertone, a few fact questions cover hair and eyes, and the tool works out depth, undertone, clarity and contrast, then gives clothes, makeup and hair colour advice with each tip labelled by strength of evidence. Similar to a skin undertone test or colour draping, without having to judge colours yourself.">
+<meta name="claude:search" content="A phone-first personal colour analysis tool built on colour science. The selfie camera scans your skin against a sheet of white paper to measure depth and undertone, a few fact questions cover hair and eyes, and the tool works out depth, undertone, clarity and contrast, then gives clothes, makeup and hair colour advice with each tip labelled by strength of evidence. A live draping view frames your face in your best colours beside the ones to avoid, like a salon personal colour test. Similar to a skin undertone test or colour draping, without having to judge colours yourself.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -80,10 +80,30 @@ input[type=text]{font:16px Figtree,sans-serif;padding:12px 16px;border-radius:99
 .people div span{flex:1;font-size:15px}.people div button{min-height:40px;padding:6px 12px;font-size:14px}
 .toast{min-height:22px;font-size:14px;color:var(--acc);margin-top:6px}
 .sci li{margin-bottom:12px;font-size:15px}.sci h3{margin-top:18px}
-.full{position:fixed;inset:0;z-index:20;display:none;background:var(--d)}.full.on{display:block}
-.full video{display:none;position:absolute;left:8%;width:84%;top:calc(6% + env(safe-area-inset-top));height:64%;object-fit:cover;transform:scaleX(-1);border-radius:46% 46% 40% 40%/38% 38% 30% 30%;background:#000}.full.cam video{display:block}
-.full span{position:absolute;left:20px;bottom:calc(26px + env(safe-area-inset-bottom));color:#fff;background:rgba(0,0,0,.55);border-radius:999px;padding:8px 14px;font-weight:600}
-.full button{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));right:20px;background:rgba(0,0,0,.6);color:#fff;border:0}
+.studio{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;gap:10px;background:#141012;color:#f4edef;padding:calc(10px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.studio.on{display:flex}
+.stTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stTop b{font:600 20px Fraunces,Georgia,serif}
+.studio button{background:#2a2226;color:#f4edef;border-color:#3a3036}
+.stage2{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0}
+.stage2.one{grid-template-columns:minmax(0,1fr)}.stage2.one #paneB{display:none}
+.pane{position:relative;border-radius:20px;overflow:hidden;background:var(--c,#555);transition:background .35s;min-height:0}
+.pane video{position:absolute;left:9%;width:82%;top:5%;height:70%;object-fit:cover;transform:scaleX(-1);border-radius:50% 50% 44% 44%/40% 40% 32% 32%;background:#000}
+.pane .cape{position:absolute;left:0;right:0;bottom:0;height:32%;background:var(--c,#555);border-radius:50% 50% 0 0/34% 34% 0 0;transition:background .35s}
+.pane .lab{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.3}
+.pane .lab b{display:block;font-size:12px;letter-spacing:0}
+.pane .lab b.g{color:#8ff0b6}.pane .lab b.d{color:#ffc56b}
+.pane .nc{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:16px;font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
+.studio.nocam .pane .nc{display:grid}.studio.nocam .pane video{display:none}
+.stNote{font-size:14px;margin:0;color:#d8cdd1}
+.stCtl{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{padding:8px 6px;font-size:14px;min-height:44px}
+.seg button[aria-pressed=true]{background:#f4edef;color:#141012}
+.cta{margin:4px 0 6px}
+.verdict{background:var(--soft);border-radius:22px;padding:18px}
+.vsw{display:inline-flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}.vsw i{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.outfits{display:grid;gap:10px}.outfits div{background:var(--bg);border-radius:14px;padding:12px;font-size:15px}.outfits .vsw{float:right;margin:0 0 4px 8px}.outfits .vsw i{width:26px;height:26px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -161,6 +181,8 @@ input[type=text]{font:16px Figtree,sans-serif;padding:12px 16px;border-radius:99
     <div class="strip" id="r-strip"></div>
     <div class="meters" id="r-meters"></div>
   </div>
+  <button class="pri wide cta" id="drapeBtn">See the colours on your face</button>
+  <p class="hint" style="margin:0 0 4px">A live draping view, like a salon colour test: your best colours beside the ones to avoid.</p>
   <div id="r-body"></div>
   <div class="sec">
     <h3>Save and compare with friends</h3>
@@ -205,7 +227,16 @@ input[type=text]{font:16px Figtree,sans-serif;padding:12px 16px;border-radius:99
 </section>
 </div>
 
-<div class="full" id="full"><video id="fvid" playsinline muted autoplay></video><span id="fullN"></span><button id="fullDone">Done</button></div>
+<div class="studio" id="studio" role="dialog" aria-label="Colour draping">
+ <div class="stTop"><b id="stTitle">Best vs avoid</b><button id="stClose">Done</button></div>
+ <div class="stage2" id="stage2">
+  <div class="pane" id="paneA"><video playsinline muted autoplay></video><div class="cape"></div><div class="nc">Camera not available here. Open the page in your phone's browser and allow the camera.</div><div class="lab"></div></div>
+  <div class="pane" id="paneB"><video playsinline muted autoplay></video><div class="cape"></div><div class="nc"></div><div class="lab"></div></div>
+ </div>
+ <p class="stNote" id="stNote"></p>
+ <div class="stCtl"><button id="stPrev" aria-label="Previous colour">‹</button><button id="stPlay">Pause</button><button id="stNext" aria-label="Next colour">›</button></div>
+ <div class="seg" id="seg"><button data-m="vs">Best vs avoid</button><button data-m="best">Best colours</button><button data-m="avoid">Avoid colours</button></div>
+</div>
 <canvas id="cv" width="300" height="400" hidden></canvas>
 
 <script>
@@ -344,8 +375,8 @@ function palette(r){const sL=r.skL,c=conWord(r.con);
  const L0=(c==='Low'?[sL-.1,sL+.04,sL-.18,sL+.12]:c==='Medium'?[sL-.18,sL+.16,sL-.02,sL-.28]:[.34,.86,.55,.42]).map(v=>cl(v,.3,.9));
  const C=(.08+.055*(r.clar+1))*(r.u.olive?.85:1);
  const fit=h=>1-Math.abs(h[2]-r.T)/2+(r.u.olive&&[118,132,150,195,40].includes(h[1])?.25:0);
- const best=HUES.map(h=>({h,f:fit(h)})).sort((a,b)=>b.f-a.f).slice(0,12).sort((a,b)=>a.h[1]-b.h[1])
-  .map((x,i)=>{const L=L0[i%L0.length],ex=L>.8||L<.42;return{c:ok(L,C*(L>.84?.65:1),x.h[1]),n:(L>.8?'Light ':L<.42?'Deep ':'')+(ex?x.h[0].toLowerCase():x.h[0])}});
+ const ranked=HUES.map(h=>({h,f:fit(h)})).sort((a,b)=>b.f-a.f).slice(0,12).map((x,i)=>{const L=L0[i%L0.length],ex=L>.8||L<.42;return{hue:x.h[1],c:ok(L,C*(L>.84?.65:1),x.h[1]),n:(L>.8?'Light ':L<.42?'Deep ':'')+(ex?x.h[0].toLowerCase():x.h[0])}});
+ const top=ranked.slice(0,5),best=[...ranked].sort((a,b)=>a.hue-b.hue);
  const opp=HUES.map(h=>({h,f:Math.abs(h[2]-r.T)})).sort((a,b)=>b.f-a.f).slice(0,4).map(x=>({c:ok(cl(sL,.35,.85),r.clar>.2?.04:r.clar<-.2?.2:.13,x.h[1]),n:x.h[0]}));
  const avoid=[...opp,{c:ok(sL,.04,60),n:"Your skin's own beige"},{c:c==='Low'?'#111111':'#ffffff',n:c==='Low'?'Jet black':'Stark white'}];
  const w=r.T>.25,co=r.T<-.25;
@@ -353,7 +384,7 @@ function palette(r){const sL=r.skL,c=conWord(r.con);
   :w?[['Ivory',.95,.03,88],['Camel',.68,.08,70],['Chocolate',.38,.06,50],['Olive brown',.48,.05,100],['Warm grey',.62,.015,70],['Ink navy',.3,.06,255]]
   :co?[['Crisp white',.98,.005,255],['Dove grey',.78,.01,280],['Charcoal',.32,.01,280],['Navy',.3,.08,265],['Rose taupe',.6,.03,10],['Black',.16,0,0]]
   :[['Soft white',.96,.015,90],['Taupe',.62,.025,60],['Grey navy',.38,.05,260],['Espresso',.32,.03,50],['Stone',.75,.02,80],['Teal grey',.5,.03,200]]).map(n=>({n:n[0],c:ok(n[1],n[2],n[3])}));
- return{best,avoid,neut}}
+ return{best,avoid,neut,top}}
 
 /* ---------- results ---------- */
 const ev={r:'Research',s:'Some research',c:'Rule of thumb'};
@@ -371,8 +402,25 @@ function renderRes(){const r=analyse(),p=palette(r);R={r,p};
   +mt('Undertone',ut,(r.u.t+1)/2,`linear-gradient(90deg,${lab(55,16,12)},${lab(55,9,18)},${lab(55,6,26)})`,r.u.olive?'Olive: more yellow-green and less saturated than typical for your depth.':ut==='Golden'?'More yellow than typical skin of your depth.':ut==='Rosy'?'More red-pink than typical skin of your depth.':'Close to typical for your depth, so both warm and cool shades can work.')
   +mt('Clarity',clw,(r.clar+1)/2,`linear-gradient(90deg,${ok(.6,.03,20)},${ok(.6,.2,20)})`,clw==='Clear'?'Vivid colouring: you carry saturated colour well.':clw==='Soft'?'Gentle colouring: muted, blended colours look natural on you.':'You suit mid-strength colours, neither neon nor dusty.')
   +mt('Contrast',cw,(r.con-8)/40,`linear-gradient(90deg,${ok(.55,.01,0)},#000)`,cw==='High'?'Big lightness gap between your skin and your hair or eyes.':cw==='Low'?'Your skin, hair and eyes are close in depth.':'A moderate gap between your skin and features.');
- let h='';if(st.want.includes('clothes'))h+=clothes(r,p);if(st.want.includes('makeup'))h+=makeup(r);if(st.want.includes('hair'))h+=hairTips(r);
+ let h='';if(st.want.includes('clothes'))h+=verdict(r,p)+clothes(r,p);if(st.want.includes('makeup'))h+=makeup(r);if(st.want.includes('hair'))h+=hairTips(r);
  $('r-body').innerHTML=h;renderPeople()}
+const sw=a=>a.map(o=>`<i title="${esc(o.n)}" style="background:${o.c}"></i>`).join('');
+function verdict(r,p){const t=p.top,n=p.neut,a=p.avoid,w=r.T>.25,co=r.T<-.25,cw=conWord(r.con);
+ const light=n.find(x=>okL(x.c)>.85)||n[0],dark=[...n].sort((x,y)=>okL(x.c)-okL(y.c))[0];
+ const metal=w||r.u.olive?'gold':co?'silver':'gold or silver';
+ const border=cw==='High'?light:t[2];
+ const outfits=[
+  ['Everyday kurta',[t[0],light,t[2]],`${t[0].n} kurta, ${light.n.toLowerCase()} bottoms, ${t[2].n.toLowerCase()} dupatta.`],
+  ['College or office',[dark,t[1]],`${dark.n} trousers or skirt with a ${t[1].n.toLowerCase()} top or shirt.`],
+  ['Festive saree or lehenga',[t[3]||t[0],border],`${(t[3]||t[0]).n} with a ${border.n.toLowerCase()} border, ${metal} jewellery.`],
+  ['Casual western',[n.find(x=>/navy/i.test(x.n))||dark,t[4]||t[1]],`Blue jeans or ${(n.find(x=>/navy/i.test(x.n))||dark).n.toLowerCase()} bottoms with a ${(t[4]||t[1]).n.toLowerCase()} T-shirt.`]];
+ return`<div class="sec verdict"><h3>Your colour prescription</h3>
+ <p><b>Buy these first:</b> ${t.map(x=>esc(x.n.toLowerCase())).join(', ')}.</p>
+ <div class="vsw">${sw(t)}</div>
+ <p><b>Never near your face:</b> ${a.slice(0,3).map(x=>esc(x.n.toLowerCase())).join(', ')}.</p>
+ <p><b>Jewellery:</b> ${metal}. <b>Your white:</b> ${esc(light.n.toLowerCase())}. <b>Your dark basic instead of black:</b> ${esc(dark.n.toLowerCase())}.</p>
+ <h3 style="margin-top:16px">Ready-made outfits</h3><div class="outfits">${outfits.map(([h,c,d])=>`<div><span class="vsw">${sw(c)}</span><b>${h}</b><br>${esc(d)}</div>`).join('')}</div>
+ <p class="hint" style="margin-top:8px">When shopping, hold the item under your chin in daylight, or compare it with these swatches.</p></div>`}
 function clothes(r,p){const w=r.T>.25,co=r.T<-.25,cw=conWord(r.con),clw=clarWord(r.clar),wo=w||r.u.olive;
  return`<div class="sec"><h3>Clothes: your strongest colours</h3><p class="hint">Tap any colour to see it next to your face.</p>${tiles(p.best)}</div>
  <div class="sec"><h3>Neutrals and basics</h3>${tiles(p.neut)}</div>
@@ -415,11 +463,28 @@ function hairTips(r){const T=r.T,nat=r.H[0].toLowerCase(),deep=r.lvl>=10,ol=r.u.
  ${tip('c',deep?'On deeper skin, rich dark shades (mahogany, burgundy, chocolate) read best; pale highlights can look brassy.':'For highlights, use caramel or honey if warm and ash or mocha if cool, placed around the face.')}
  ${tip('c','Covering grey: choose one shade lighter than your old natural colour, because very dark dye looks flat against grey roots.')}
  </ul></div>`}
-$('r-body').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b)tryOn(b.dataset.try,b.dataset.n)});
-async function tryOn(c,n){const f=$('full');f.style.setProperty('--d',c);$('fullN').textContent=n;f.classList.add('on');
+$('r-body').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b)tryOn(b.dataset.try,b.dataset.n,!!b.closest('.pal.x'))});
+let sMode='vs',sIdx=0,sTimer=null,sPlay=true,sOne=null;
+const notes={vs:'Left: a colour that suits you. Right: one that works against you. On the left, skin tends to look more even, shadows under the eyes and around the mouth softer, and eyes brighter. On the right, look for greyness, shadows or blotchiness.',best:'Your best colours one by one. Each should keep your skin looking even and your eyes clear.',avoid:'Colours to keep away from your face. Watch for shadows deepening, sallowness or redness standing out.',one:'Compare this with the best-vs-avoid view to see where it sits.'};
+async function openStudio(mode,one){sMode=mode;sOne=one||null;sIdx=0;const S=$('studio');S.classList.add('on');
  if(!stream){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false})}catch(e){}}
- if(stream){$('fvid').srcObject=stream;f.classList.add('cam')}}
-$('fullDone').addEventListener('click',()=>{$('full').classList.remove('on','cam');if(st.scr!=='scan')stopCam()});
+ S.classList.toggle('nocam',!stream);if(stream)S.querySelectorAll('video').forEach(v=>v.srcObject=stream);
+ sPlay=!matchMedia('(prefers-reduced-motion: reduce)').matches&&mode!=='one';drawStudio();tick()}
+function tick(){clearInterval(sTimer);sTimer=null;if(sPlay)sTimer=setInterval(()=>{sIdx++;drawStudio()},2800);$('stPlay').textContent=sPlay?'Pause':'Play'}
+function pane(id,o,good){const p=$(id);p.style.setProperty('--c',o.c);p.querySelector('.lab').innerHTML=`<b class="${good?'g':'d'}">${good?'Suits you':'Works against you'}</b>${esc(o.n)}`}
+function drawStudio(){if(!R)return;const b=R.p.best,a=R.p.avoid,st2=$('stage2');st2.classList.toggle('one',sMode!=='vs');
+ if(sMode==='vs'){pane('paneA',b[sIdx%b.length],1);pane('paneB',a[sIdx%a.length],0);$('stTitle').textContent='Best vs avoid'}
+ else if(sMode==='one'){pane('paneA',sOne,!sOne.bad);$('stTitle').textContent=sOne.n}
+ else{const L=sMode==='best'?b:a;pane('paneA',L[sIdx%L.length],sMode==='best');$('stTitle').textContent=`${sMode==='best'?'Best':'Avoid'} colour ${sIdx%L.length+1} of ${L.length}`}
+ $('stNote').textContent=notes[sMode]+(sMode==='one'?'':' Real fabric reflects coloured light onto your face, so a dupatta or cloth in the same colour shows the effect even more strongly.');
+ document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===sMode))}
+$('seg').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;sMode=x.dataset.m;sIdx=0;sPlay=!matchMedia('(prefers-reduced-motion: reduce)').matches;drawStudio();tick()});
+$('stPrev').addEventListener('click',()=>{sIdx=Math.max(0,sIdx-1);sPlay=false;tick();drawStudio()});
+$('stNext').addEventListener('click',()=>{sIdx++;sPlay=false;tick();drawStudio()});
+$('stPlay').addEventListener('click',()=>{sPlay=!sPlay;tick()});
+$('stClose').addEventListener('click',()=>{clearInterval(sTimer);$('studio').classList.remove('on');if(st.scr!=='scan')stopCam()});
+$('drapeBtn').addEventListener('click',()=>openStudio('vs'));
+function tryOn(c,n,bad){openStudio('one',{c,n,bad})}
 
 /* ---------- people ---------- */
 const LS='cm-people-v2';
